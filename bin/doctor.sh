@@ -200,23 +200,18 @@ while IFS= read -r id; do
       process.exit(Array.isArray(a)&&a.includes(process.argv[2])?0:1)}catch(e){process.exit(1)}
     ' "$CP" "$id" 2>/dev/null && enabled=1
   fi
-  integrity=1; drift=""
-  for asset in manifest.json main.js styles.css; do
-    want="$(TSB_PLUGIN_ID="$id" TSB_ASSET="$asset" manifest_get \
-      '(((m.obsidianPlugins||[]).find(p=>p.id===process.env.TSB_PLUGIN_ID)||{}).sha256||{})[process.env.TSB_ASSET]||""')"
-    file="$VAULT/.obsidian/plugins/$id/$asset"
-    if [ -n "$want" ]; then
-      if [ ! -f "$file" ] || [ "$(shasum -a 256 "$file" 2>/dev/null | cut -d' ' -f1)" != "$want" ]; then
-        integrity=0; drift="${drift:+$drift, }$asset"
-      fi
-    elif [ "$asset" = styles.css ] && [ -e "$file" ]; then
-      integrity=0; drift="${drift:+$drift, }stale styles.css"
-    fi
-  done
-  if [ "$present" = 1 ] && [ "$enabled" = 1 ] && [ "$integrity" = 1 ]; then
-    row "$id" "$OKM (hashes pinned)"
+  # The pin is what a fresh install gets; a plugin updated in Obsidian since
+  # then is healthy. Only an older or altered install is worth a look.
+  IFS='|' read -r pstate phave ppin pdetail < <(obsidian_plugin_state "$VAULT" "$id")
+  if [ "$present" != 1 ] || [ "$enabled" != 1 ]; then
+    row "$id" "$BADM  (files:$present enabled:$enabled) → bin/setup-vault.sh"
   else
-    row "$id" "$BADM  (files:$present enabled:$enabled${drift:+ drift:$drift}) → bin/setup-vault.sh"
+    case "$pstate" in
+      match)  row "$id" "$OKM (hashes pinned)" ;;
+      newer)  row "$id" "$OKM v$phave (newer than pin v$ppin, updated in Obsidian)" ;;
+      older)  row "$id" "$BADM  v$phave is older than pin v$ppin → bin/setup-vault.sh offers the upgrade" ;;
+      *)      row "$id" "$BADM  v${phave:-?} files differ from the pinned v$ppin release (${pdetail:-version unreadable}) → bin/setup-vault.sh offers a verified reinstall" ;;
+    esac
   fi
 done < <(manifest_get 'm.obsidianPlugins.map(p=>p.id).join("\n")')
 

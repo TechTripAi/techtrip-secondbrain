@@ -10,8 +10,8 @@ pick your path.
 ### If you installed via the marketplace (most people)
 
 The orchestrator handles everything downstream — including updating
-`claude-obsidian` (installed from TechTrip's maintained fork) and re-pinning
-the community plugins. The only thing you update by hand is the orchestrator
+`claude-obsidian` (installed from TechTrip's maintained fork) and checking
+the community plugins (it adds missing ones and never downgrades one you updated). The only thing you update by hand is the orchestrator
 itself. **Recommended route** — refresh the catalog in the terminal, then
 update from inside Claude Code:
 
@@ -54,8 +54,10 @@ version loads, and run:
 
 It re-runs the idempotent setup scripts from the plugin: `setup-claude-obsidian.sh`
 updates `claude-obsidian` (and migrates an upstream install over to the fork if
-needed), the vault scaffold re-pins the community plugins to this release's
-manifest tags (each asset re-verified against its `sha256`), the cross-harness
+needed), the vault scaffold installs any community plugin this release adds (pinned tag,
+each asset verified against its `sha256`) and offers an upgrade for one older than
+the pin, while leaving alone every plugin you have updated in Obsidian (nothing in
+an update downgrades a plugin), the cross-harness
 skill links (Cursor/Codex) are re-pointed at the new plugin version, the MCP
 registration is reconciled to the tested `mcp-obsidian==0.2.2` without rotating
 its key, and it
@@ -82,8 +84,9 @@ bash bin/update.sh ~/LLM-Wiki  # substitute your vault path (or omit — the sav
 ```
 
 `update.sh` refreshes the catalog, updates the `techtrip-secondbrain` **and**
-`claude-obsidian` plugins, re-runs the idempotent vault scaffold so community plugins
-are re-pinned to the manifest's tags (each asset re-verified against its `sha256`),
+`claude-obsidian` plugins, re-runs the idempotent vault scaffold so missing community plugins
+are installed at the manifest's tags (each asset verified against its `sha256`) and
+older ones are offered an upgrade (plugins you updated in Obsidian are left alone),
 reconciles the pinned MCP command with rollback on failure, and finishes with
 `bin/doctor.sh`. It **does not** touch your notes, git history, MCP
 key, or optional-feature choices. Every prompt is confirm-gated; `--dry-run` previews

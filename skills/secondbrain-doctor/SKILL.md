@@ -24,7 +24,8 @@ Three scripts back this skill:
   projects** (stale/unindexed rows under `wiki/projects/` — advisory, see below),
   **wiki maintenance** (orphaned `.raw` provenance, never-ingested inbox files,
   aging pages, archive tiers — advisory, see below),
-  each community plugin (files present + enabled + pinned hashes), the
+  each community plugin (files present + enabled + state against its pin, see
+  "Community-plugin versions" below), the
   REST-API-key ↔ MCP-env-key match, REST config mode/Git exposure, the
   `claude-obsidian` plugin, the pinned `obsidian` MCP registration, **update
   availability** for both plugins (installed cache version vs the repo's `main`;
@@ -53,6 +54,35 @@ ships a `type:"prompt"` hook under `SessionStart`, which Claude Code supports on
 `command`/`mcp_tool` — a harmless startup validation warning on stricter clients. This
 is **report-only**: secondbrain never patches claude-obsidian's files (see AGENTS.md),
 so the fix is upstream, not here.
+
+
+## Community-plugin versions
+
+The manifest pin is what a fresh install gets. After that, Obsidian's own updater
+and the user own each plugin's version. Read the doctor's plugin rows this way:
+
+| Row | Meaning | What to do |
+|-----|---------|------------|
+| `ok (hashes pinned)` | exactly the pinned release | nothing |
+| `ok vX (newer than pin vY, updated in Obsidian)` | the user updated it | nothing; this is healthy, not drift |
+| `check vX is older than pin vY` | behind the tested release | offer the upgrade (`bin/setup-vault.sh` asks per plugin) |
+| `check vX files differ from the pinned vY release` | same version, altered or corrupt files | say which files, offer the verified reinstall |
+| `check (files:0 …)` / `(enabled:0)` | missing or disabled | offer `bin/setup-vault.sh`, or enabling it in Obsidian |
+
+Rules:
+
+- **Never downgrade a plugin to clear a row.** Nothing in the setup or update flow
+  does, and `--yes` does not imply it. A downgrade exists only as
+  `scripts/install-obsidian-plugin.sh <vault> <id> <repo> <tag> --downgrade`, run
+  for one plugin, and only when the user asks for it by name after you have shown
+  the from and to versions and said that settings written by the newer version
+  may not load in the older one.
+- Before any step that replaces an installed plugin's files (upgrade or verified
+  reinstall), tell the user the plugin, the installed version and the version it
+  would become, and let them decide.
+- A newer plugin that breaks something is judged by function, not by its hash:
+  the MCP key handshake and the live REST probe are the checks that matter for
+  `obsidian-local-rest-api`.
 
 ## Workflow
 

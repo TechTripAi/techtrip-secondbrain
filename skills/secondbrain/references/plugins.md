@@ -18,10 +18,21 @@ Obsidian has **no official plugin CLI**, so we install plugins the same way
 `TechTrip.AI/.claude/settings.local.json` already does: download `manifest.json`,
 `main.js`, and (optional) `styles.css` from the plugin's GitHub **release** into
 `<vault>/.obsidian/plugins/<id>/`, then add `<id>` to
-`.obsidian/community-plugins.json`. Idempotence is hash-based: matching live
-assets are a true no-op. Drift downloads and verifies the complete pinned release
-before a same-filesystem swap; `data.json` and unknown custom files are preserved,
-and any failed download/swap restores the prior directory. A custom plugin not in
+`.obsidian/community-plugins.json`. The pin (tag + `sha256` per asset) is what a
+fresh install gets; it is not a state the vault is held to, because Obsidian's
+updater and the user own a plugin's version once it is installed:
+
+| Installed plugin | What the installer does |
+|------------------|-------------------------|
+| absent or incomplete | installs the pinned, hash-verified release |
+| matches the pin | nothing (a true no-op) |
+| newer than the pin | nothing; left as is. A downgrade needs the explicit `--downgrade` flag and `--yes` never implies it |
+| older than the pin | asks before upgrading to the pin |
+| same version, files differ | asks before reinstalling the verified release |
+
+Any replacement downloads and verifies the complete pinned release before a
+same-filesystem swap; `data.json` and unknown custom files are preserved, and any
+failed download/swap restores the prior directory. A custom plugin not in
 the manifest requires the explicit `--allow-unverified` flag.
 
 Plugins from `manifest.json.obsidianPlugins`:

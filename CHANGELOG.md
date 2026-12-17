@@ -5,6 +5,36 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.2.25] — 2026-12-17
+
+### Fixed
+- **Community plugins updated in Obsidian are no longer treated as drift or
+  reverted.** The installer compared file hashes with the manifest pin and nothing
+  else, so a plugin the user had updated in Obsidian showed as `check … drift` in
+  `doctor`, and `setup-vault.sh` (also run by `update.sh` and a `/secondbrain`
+  re-run) silently replaced it with the older pinned release, across a major
+  version in the case of `obsidian-local-rest-api` 5.x → 4.1.3. The pin is now what
+  a fresh install gets, not a state the vault is held to. A shared classifier
+  (`obsidian_plugin_state` in `scripts/common.sh`) compares versions first:
+  newer than the pin is `ok` in `doctor` and left alone by the installer; older is
+  offered an upgrade; same version with different files is offered a verified
+  reinstall; absent is installed as before.
+
+### Added
+- **`--downgrade` on `scripts/install-obsidian-plugin.sh`**, the only way to return
+  a newer plugin to its pin. It is per plugin, shows the from and to versions, and
+  `--yes` never implies it.
+- **`/secondbrain-doctor` section "Community-plugin versions"**: how to read the new
+  rows, and the rule that the agent never downgrades a plugin to clear a row.
+
+### Changed
+- **README opens with the version, install and update.** A version line with the
+  release date sits under the banner, followed by the install commands and the two
+  update commands; `tests/test-readme-version.sh` keeps the line in step with
+  `plugin.json`.
+- `update.sh` step 3 is "Check community plugins" (was "Re-pin community plugins");
+  the updating and plugin reference docs describe the new behavior.
+
 ## [0.2.24] — 2026-11-03
 
 ### Changed
