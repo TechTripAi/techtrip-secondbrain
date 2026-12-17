@@ -27,7 +27,17 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - **`/secondbrain-doctor` section "Community-plugin versions"**: how to read the new
   rows, and the rule that the agent never downgrades a plugin to clear a row.
 
+### Fixed
+- **`doctor` reads the REST API config's file mode correctly on Linux.** It tried the
+  BSD `stat -f` form first, which GNU `stat` accepts with a different meaning, so the
+  fallback never ran. `voice-fetch` had the same ordering for a file's date. No change
+  on macOS.
+
 ### Changed
+- **The required CI check runs on Linux; macOS is a second, non-required job.** The
+  tests never needed a Mac, but the single macOS job meant a GitHub runner shortage
+  blocked every merge. Tests that drive a macOS-guarded script use stand-ins for
+  `uname` and `brew` (`tests/lib/fake-macos.sh`); the shipped scripts keep their guard.
 - **README opens with the version, install and update.** A version line with the
   release date sits under the banner, followed by the install commands and the two
   update commands; `tests/test-readme-version.sh` keeps the line in step with

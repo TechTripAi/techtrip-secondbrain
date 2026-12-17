@@ -6,6 +6,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/tsb-version-floor.XXXXXX")"
 trap 'rm -rf "$TEST_ROOT"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
+source "$ROOT/tests/lib/fake-macos.sh" "$TEST_ROOT"   # setup-deps.sh is macOS-guarded
 
 # shellcheck source=../scripts/common.sh
 source "$ROOT/scripts/common.sh"

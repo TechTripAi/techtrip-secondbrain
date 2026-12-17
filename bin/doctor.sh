@@ -237,7 +237,9 @@ fi
 
 # Secret posture: report metadata only, never values.
 if [ -f "$DATA" ]; then
-  mode="$(stat -f '%Lp' "$DATA" 2>/dev/null || stat -c '%a' "$DATA" 2>/dev/null || true)"
+  # GNU form first: on Linux `stat -f` means "filesystem status" and succeeds
+  # with the wrong output, so the BSD form must be the fallback, not the lead.
+  mode="$(stat -c '%a' "$DATA" 2>/dev/null || stat -f '%Lp' "$DATA" 2>/dev/null || true)"
   [ "$mode" = 600 ] && row "REST API config mode" "$OKM (600)" \
     || row "REST API config mode" "$BADM  (${mode:-unknown}; expected 600) → bin/setup-mcp.sh"
   if git -C "$VAULT" rev-parse --git-dir >/dev/null 2>&1; then

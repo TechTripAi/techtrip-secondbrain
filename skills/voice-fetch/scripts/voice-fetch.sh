@@ -48,7 +48,13 @@ fi
 BASE="$(basename "$FILE")"
 TITLE="${BASE%.*}"
 TITLE_MD="$(node "$ENCODER" markdown "$TITLE")"
-RECORDED="$(stat -f '%Sm' -t '%Y-%m-%d' -- "$FILE" 2>/dev/null || date +%Y-%m-%d)"
+# GNU stat first (on Linux `stat -f` is "filesystem status" and would succeed
+# with the wrong output), then the BSD form macOS ships, then today.
+RECORDED="$(stat -c '%y' -- "$FILE" 2>/dev/null | cut -c1-10 || true)"
+case "$RECORDED" in
+  [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+  *) RECORDED="$(stat -f '%Sm' -t '%Y-%m-%d' -- "$FILE" 2>/dev/null || date +%Y-%m-%d)" ;;
+esac
 FETCHED="$(date +%Y-%m-%d)"
 
 WK_OPTS=( transcribe --audio-path "$FILE" )

@@ -191,8 +191,13 @@ claude plugin install techtrip-secondbrain@TechTrip-AI-plugins
 
 `tests/*.sh` are hermetic: each builds what it needs under a temporary directory with a
 fake `HOME`, and touches no real vault or user state. CI runs them, with a shell syntax
-check, on macOS for every pull request and on `main` (`.github/workflows/test.yml`); `main`
-accepts changes only through a pull request with that job green.
+check, for every pull request and on `main` (`.github/workflows/test.yml`) in two jobs:
+`test` on Linux, which `main` requires green on a pull request, and `test-macos` on a Mac,
+which is not required (macOS runners can be unavailable for long stretches) but should be
+green on `main` before a release is listed in the catalog. Tests that drive a script
+guarded by `require_macos` source `tests/lib/fake-macos.sh`, which stands in for `uname`
+and `brew` off macOS; the shipped scripts keep their guard. A test must pass on both
+platforms: no BSD-only or GNU-only command forms without a fallback.
 ```
 for t in tests/*.sh; do bash "$t" || echo "FAIL $t"; done   # the test suite
 ```
