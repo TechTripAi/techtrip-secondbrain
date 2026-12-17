@@ -4,6 +4,47 @@
   <img src="img/FellowshipOfTheAgents.png" alt="techtrip-secondbrain: LLM Wiki Build and Enhancement of AgriciDaniel Claude Code and Obsidian" width="100%" />
 </p>
 
+**Version 0.2.25** · updated 2026-12-17 · [CHANGELOG](CHANGELOG.md)
+
+## Install
+
+In a terminal, add TechTrip AI's catalog
+([TechTrip-AI-plugins](https://github.com/TechTripAi/TechTrip-AI-plugins)) once and install
+the plugin from it:
+
+```
+claude plugin marketplace add TechTripAi/TechTrip-AI-plugins
+claude plugin install techtrip-secondbrain@TechTrip-AI-plugins
+```
+
+Then, in Claude Code, run the setup and follow its prompts:
+
+```
+/secondbrain
+```
+
+Check [Requirements](#requirements) first: macOS, Claude Code and Homebrew. To run the
+scripts from a git clone instead, see
+[How it works](docs/how-it-works.md#running-it-manually-on-the-command-line-git-clone-only).
+
+> [!NOTE]
+> Installed before 0.2.21 from this repository's own marketplace
+> (`techtrip-secondbrain@techtrip-secondbrain`)? That marketplace is retired. Run
+> `claude plugin marketplace remove techtrip-secondbrain`, then the two commands above,
+> then `/secondbrain` to migrate claude-obsidian to the catalog as well.
+
+## Update
+
+```
+claude plugin marketplace update TechTrip-AI-plugins
+claude plugin update techtrip-secondbrain@TechTrip-AI-plugins
+```
+
+Restart Claude Code, then run `/secondbrain` again: it updates `claude-obsidian`, refreshes
+the vault wiring and ends with a health check, without touching your notes. If the second
+command reports that the plugin was not found, see [Updating](docs/updating.md) for the form
+your Claude Code version accepts.
+
 **This Plugin is a one-command bootstrapper designed to install, scaffold and implement a generic, out-of-the-box LLM Wiki "second brain" on a
 fresh Mac or Linux machine.** It installs Obsidian and a select set of community plugins, pulls the
 [**`claude-obsidian`**](https://github.com/AgriciDaniel/claude-obsidian) plugin — by
@@ -54,31 +95,6 @@ and configures the whole thing on your Mac in one go.
   [Use with any harness](docs/harnesses.md).
 - **Homebrew** — the bootstrapper installs the rest, but if brew is missing it prints
   the official one-liner for you to run once.
-
-## Installation
-
-Install it like any Claude Code plugin, from TechTrip AI's catalog
-[TechTrip-AI-plugins](https://github.com/TechTripAi/TechTrip-AI-plugins), which lists
-everything TechTrip releases so you add one marketplace and install what you need:
-
-```
-claude plugin marketplace add TechTripAi/TechTrip-AI-plugins
-claude plugin install techtrip-secondbrain@TechTrip-AI-plugins
-```
-
-> [!NOTE]
-> Installed before 0.2.21 from this repository's own marketplace
-> (`techtrip-secondbrain@techtrip-secondbrain`)? That marketplace is retired. Run
-> `claude plugin marketplace remove techtrip-secondbrain`, then the two commands above,
-> then `/secondbrain` to migrate claude-obsidian to the catalog as well.
-
-Then, in Claude Code:
-
-```
-/secondbrain
-```
-
-…and follow the interactive workflow. Or run the scripts directly from a git clone; see [How it works](docs/how-it-works.md#running-it-manually-on-the-command-line-git-clone-only).
 
 > [!TIP]
 > **TechTrip Second Brain is an orchestrator.** It installs the

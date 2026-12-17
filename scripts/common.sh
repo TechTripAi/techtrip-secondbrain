@@ -506,3 +506,74 @@ manifest_get() {
     process.stdout.write(s === "" ? "" : s + "\n");
   ' "$1" || die "manifest_get failed (see error above; manifest: $MANIFEST)"
 }
+
+# ── Community-plugin state (pinned release vs what is installed) ─────────────
+# obsidian_plugin_state <vault> <plugin-id>
+# Prints one line: "<state>|<installed version>|<pinned version>|<detail>"
+# ("|" and not a tab: read collapses runs of whitespace separators, which
+# would shift the fields whenever one is empty).
+# The pin is what a fresh install gets. After that Obsidian's own updater and
+# the user own the plugin's version, so "newer" is healthy, never drift.
+#   absent     no plugin directory
+#   incomplete directory without main.js or manifest.json
+#   custom     not pinned in manifest.json (installed with --allow-unverified)
+#   match      every pinned asset hash matches
+#   newer      installed version is above the pin (updated in Obsidian)
+#   older      installed version is below the pin
+#   modified   same version as the pin but files differ, or version unreadable
+# <detail> lists the differing assets (modified) and is empty otherwise.
+obsidian_plugin_state() {
+  have_cmd node || die "node is required to read manifest.json (brew install node)."
+  node -e '
+    const fs=require("fs"),path=require("path"),crypto=require("crypto");
+    const [vault,id]=process.argv.slice(1);
+    const out=(s,have,pin,detail)=>{console.log([s,have||"",pin||"",detail||""].join("|"));process.exit(0)};
+    let m;
+    try{m=JSON.parse(fs.readFileSync(process.env.MANIFEST,"utf8"))}
+    catch(e){process.stderr.write("manifest.json unreadable or invalid JSON: "+e.message+"\n");process.exit(1)}
+    const p=(m.obsidianPlugins||[]).find(x=>x.id===id);
+    const pin=p?String(p.version||p.tag||"").replace(/^v/,""):"";
+    const dir=path.join(vault,".obsidian","plugins",id);
+    if(!fs.existsSync(dir)) out("absent","",pin);
+    const has=f=>fs.existsSync(path.join(dir,f));
+    let have="";
+    try{have=String(JSON.parse(fs.readFileSync(path.join(dir,"manifest.json"),"utf8")).version||"")}catch(e){}
+    if(!has("main.js")||!has("manifest.json")) out("incomplete",have,pin);
+    if(!p) out("custom",have,"");
+    const want=p.sha256||{},diff=[];
+    for(const a of ["manifest.json","main.js","styles.css"]){
+      if(want[a]){
+        let got="";
+        try{got=crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,a))).digest("hex")}catch(e){}
+        if(got!==want[a]) diff.push(a);
+      } else if(a==="styles.css"&&has(a)) diff.push("stale styles.css");
+    }
+    if(!diff.length) out("match",have,pin);
+    // Numeric components first; with those equal, a prerelease sorts below
+    // its release and two prereleases compare part by part.
+    const parse=v=>{const r=/^v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$/.exec(v);
+      return r?{n:r[1].split(".").map(Number),pre:r[2]?r[2].split("."):null}:null};
+    const cmp=(a,b)=>{
+      for(let i=0;i<Math.max(a.n.length,b.n.length);i++){
+        const d=(a.n[i]||0)-(b.n[i]||0); if(d) return d<0?-1:1;
+      }
+      if(!a.pre&&!b.pre) return 0;
+      if(!a.pre) return 1;
+      if(!b.pre) return -1;
+      for(let i=0;i<Math.max(a.pre.length,b.pre.length);i++){
+        const x=a.pre[i],y=b.pre[i];
+        if(x===undefined) return -1;
+        if(y===undefined) return 1;
+        const nx=/^\d+$/.test(x),ny=/^\d+$/.test(y);
+        if(nx&&ny){ if(+x!==+y) return +x<+y?-1:1; }
+        else if(nx!==ny) return nx?-1:1;
+        else if(x!==y) return x<y?-1:1;
+      }
+      return 0;
+    };
+    const A=parse(have),B=parse(pin);
+    if(!A||!B) out("modified",have,pin,diff.join(", "));
+    const c=cmp(A,B);
+    out(c>0?"newer":c<0?"older":"modified",have,pin,c===0?diff.join(", "):"");
+  ' "$1" "$2"
+}

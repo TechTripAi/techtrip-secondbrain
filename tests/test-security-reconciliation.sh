@@ -57,7 +57,8 @@ bash "$FIX_REPO/scripts/install-obsidian-plugin.sh" "$VAULT" fixture-plugin owne
 after="$(find "$PD" -type f -exec shasum -a 256 {} \; | sort)"
 [ "$before" = "$after" ] || fail "matching plugin mutated"
 
-# Drift is repaired while settings and unknown files survive.
+# Same version as the pin but altered files: the verified release is put back
+# (confirm-gated; --yes here) while settings and unknown files survive.
 printf 'local drift\n' > "$PD/main.js"
 bash "$FIX_REPO/scripts/install-obsidian-plugin.sh" "$VAULT" fixture-plugin owner/repo 1.0.0 --yes >/dev/null
 cmp "$PD/main.js" "$TEST_ROOT/fixtures/main.js"
@@ -76,6 +77,44 @@ live_after="$(find "$PD" -type f -exec shasum -a 256 {} \; | sort)"
 # Dry-run detects drift without network or filesystem mutation.
 TSB_CURL_MUST_NOT_RUN=1 bash "$FIX_REPO/scripts/install-obsidian-plugin.sh" "$VAULT" fixture-plugin owner/repo 1.0.0 --dry-run --yes >/dev/null
 [ "$live_before" = "$(find "$PD" -type f -exec shasum -a 256 {} \; | sort)" ] || fail "dry-run mutated plugin"
+
+# A plugin the user updated in Obsidian is newer than the pin: never reverted,
+# not even with --yes, and nothing is downloaded.
+state_of() { ( source "$FIX_REPO/scripts/common.sh"; obsidian_plugin_state "$VAULT" fixture-plugin ); }
+set_version() { printf '{"id":"fixture-plugin","version":"%s"}\n' "$1" > "$PD/manifest.json"; }
+set_version 2.3.0
+printf 'console.log("user-updated release");\n' > "$PD/main.js"
+[ "$(state_of)" = "newer|2.3.0|1.0.0|" ] || fail "newer plugin misclassified: $(state_of)"
+newer_before="$(find "$PD" -type f -exec shasum -a 256 {} \; | sort)"
+newer_out="$(TSB_CURL_MUST_NOT_RUN=1 bash "$FIX_REPO/scripts/install-obsidian-plugin.sh" "$VAULT" fixture-plugin owner/repo 1.0.0 --yes)"
+[ "$newer_before" = "$(find "$PD" -type f -exec shasum -a 256 {} \; | sort)" ] || fail "--yes reverted a newer plugin"
+printf '%s' "$newer_out" | grep -q 'newer than the pinned v1.0.0' || fail "newer plugin not reported as left alone"
+dry_out="$(TSB_CURL_MUST_NOT_RUN=1 bash "$FIX_REPO/scripts/install-obsidian-plugin.sh" "$VAULT" fixture-plugin owner/repo 1.0.0 --dry-run --yes)"
+printf '%s' "$dry_out" | grep -q 'swap in the pinned release' && fail "dry-run planned to replace a newer plugin"
+dry_down="$(TSB_CURL_MUST_NOT_RUN=1 bash "$FIX_REPO/scripts/install-obsidian-plugin.sh" "$VAULT" fixture-plugin owner/repo 1.0.0 --downgrade --dry-run --yes)"
+printf '%s' "$dry_down" | grep -q 'would downgrade fixture-plugin from v2.3.0 to the pinned v1.0.0' || fail "dry-run --downgrade did not show from and to"
+
+# A prerelease of a later version is still newer; a prerelease of the pin is older.
+set_version 1.1.0-beta.2
+[ "$(state_of | cut -d'|' -f1)" = newer ] || fail "later prerelease not newer"
+set_version 1.0.0-rc.1
+[ "$(state_of | cut -d'|' -f1)" = older ] || fail "prerelease of the pin not older"
+set_version not-a-version
+[ "$(state_of | cut -d'|' -f1)" = modified ] || fail "unreadable version not flagged"
+
+# A downgrade happens only on the explicit flag, and keeps settings.
+set_version 2.3.0
+bash "$FIX_REPO/scripts/install-obsidian-plugin.sh" "$VAULT" fixture-plugin owner/repo 1.0.0 --downgrade --yes >/dev/null 2>&1
+cmp "$PD/main.js" "$TEST_ROOT/fixtures/main.js" || fail "--downgrade did not restore the pin"
+grep -q 'preserve-me' "$PD/data.json" || fail "--downgrade lost data.json"
+[ "$(state_of | cut -d'|' -f1)" = match ] || fail "pinned plugin not classified as match"
+
+# An install older than the pin is upgraded once the user agrees.
+set_version 0.9.0
+printf 'console.log("old release");\n' > "$PD/main.js"
+[ "$(state_of | cut -d'|' -f1)" = older ] || fail "older plugin misclassified"
+bash "$FIX_REPO/scripts/install-obsidian-plugin.sh" "$VAULT" fixture-plugin owner/repo 1.0.0 --yes >/dev/null
+cmp "$PD/main.js" "$TEST_ROOT/fixtures/main.js" || fail "older plugin was not upgraded to the pin"
 
 # Custom repositories require a deliberate flag.
 if bash "$FIX_REPO/scripts/install-obsidian-plugin.sh" "$VAULT" custom-plugin owner/custom latest --yes >/dev/null 2>&1; then
@@ -164,4 +203,4 @@ if HOME="$FAKE_HOME" TSB_FAIL_ADD=1 bash "$ROOT/bin/setup-mcp.sh" "$MCP_VAULT" -
 fi
 [ "$rollback_before" = "$(shasum -a 256 "$FAKE_HOME/.claude.json")" ] || fail "MCP config rollback was not byte-identical"
 
-echo "ok - plugin integrity reconciliation and transactional MCP pinning"
+echo "ok - plugin install states (newer kept, downgrade explicit) and transactional MCP pinning"

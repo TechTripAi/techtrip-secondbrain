@@ -28,7 +28,13 @@ Obsidian MCP server, git sync + backup, and the ported source skills.
   `offer_install()`, `run()`, dry-run, `manifest_get`, vault-path state,
   claude-obsidian locate/version helpers.
 - **`scripts/install-obsidian-plugin.sh`** — installs a community plugin by downloading
-  GitHub-release assets into `<vault>/.obsidian/plugins/<id>/`.
+  GitHub-release assets into `<vault>/.obsidian/plugins/<id>/`. The manifest pin is
+  what a fresh install gets, not a state the vault is held to: a plugin the user
+  updated in Obsidian is newer than the pin and is never reverted (a downgrade
+  needs the explicit `--downgrade` flag; `--yes` never implies it). Older than the
+  pin is offered an upgrade; same version with different files is offered a
+  verified reinstall. `obsidian_plugin_state` in `common.sh` is the one classifier
+  the installer and `doctor` share.
 - **`skills/`** — `secondbrain` (setup orchestrator) + `secondbrain-doctor` (integrity
   check + MCP repair) + `mode-fit` (post-install three-question check that the
   `/wiki` mode fits real use; adds folders + filing rules or hands over a rebuild
@@ -81,7 +87,9 @@ Obsidian MCP server, git sync + backup, and the ported source skills.
 - **Every release that changes shipped files must bump the plugin `version`**
   (in `.claude-plugin/plugin.json` here AND the `techtrip-secondbrain` entry in the
   TechTrip-AI-plugins catalog's `marketplace.json` — NOT the repo's `manifest.json`,
-  which has no version field).
+  which has no version field). The same release sets the version line at the top
+  of `README.md` (`**Version x.y.z** · updated YYYY-MM-DD`);
+  `tests/test-readme-version.sh` fails when it disagrees with `plugin.json`.
   `claude plugin update` compares plugin-manifest versions, not file contents: an unbumped
   release makes `marketplace update` pull the new scripts into the marketplace clone
   while `plugin update` reports "already current" and leaves the registry pin

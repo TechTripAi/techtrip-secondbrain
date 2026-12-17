@@ -1,15 +1,27 @@
 #!/usr/bin/env bash
-# Install or reconcile an Obsidian community plugin from a pinned GitHub release.
+# Install an Obsidian community plugin from a pinned GitHub release.
 # Usage: install-obsidian-plugin.sh <vault> <plugin-id> <owner/repo> [tag]
-#        [--allow-unverified] [--dry-run] [--yes]
+#        [--allow-unverified] [--downgrade] [--dry-run] [--yes]
+#
+# The pin is what a fresh install gets, not a state the vault is held to. Once
+# a plugin is installed, Obsidian's updater and the user own its version:
+#   absent / incomplete   install the pinned, hash-verified release
+#   matches the pin       no-op
+#   newer than the pin    left alone (a downgrade needs --downgrade; --yes
+#                         never implies it)
+#   older than the pin    offer the upgrade (confirm)
+#   same version, files   offer to reinstall the verified release (confirm)
+#   differ
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 
 ALLOW_UNVERIFIED=0
+DOWNGRADE=0
 filtered=()
 for arg in "$@"; do
   case "$arg" in
     --allow-unverified) ALLOW_UNVERIFIED=1 ;;
+    --downgrade) DOWNGRADE=1 ;;
     *) filtered+=("$arg") ;;
   esac
 done
@@ -88,36 +100,52 @@ if [ -n "$in_manifest" ]; then
   [ -n "$(expected_hash main.js)" ] || die "$PLUGIN_ID/main.js has no pinned sha256"
 fi
 
-installed_matches=1
-if [ ! -d "$PLUGIN_DIR" ]; then
-  installed_matches=0
-elif [ -n "$in_manifest" ]; then
-  for asset in manifest.json main.js styles.css; do
-    want="$(expected_hash "$asset")"
-    if [ -n "$want" ]; then
-      if [ ! -f "$PLUGIN_DIR/$asset" ] || \
-         [ "$(shasum -a 256 "$PLUGIN_DIR/$asset" | cut -d' ' -f1)" != "$want" ]; then
-        installed_matches=0
-      fi
-    elif [ "$asset" = styles.css ] && [ -e "$PLUGIN_DIR/styles.css" ]; then
-      installed_matches=0
+IFS='|' read -r state have pin detail < <(obsidian_plugin_state "$VAULT" "$PLUGIN_ID")
+have="${have:-unknown}"
+action=""; ask=""
+case "$state" in
+  match)
+    ok "$PLUGIN_ID installed assets match the pinned release"
+    enable_in_community_plugins
+    exit 0 ;;
+  custom)
+    ok "$PLUGIN_ID is a custom plugin, already installed; left as is"
+    enable_in_community_plugins
+    exit 0 ;;
+  newer)
+    if [ "$DOWNGRADE" != "1" ]; then
+      ok "$PLUGIN_ID v$have is newer than the pinned v$pin (updated in Obsidian); left as is"
+      enable_in_community_plugins
+      exit 0
     fi
-  done
-else
-  [ -f "$PLUGIN_DIR/main.js" ] && [ -f "$PLUGIN_DIR/manifest.json" ] || installed_matches=0
-fi
+    action="downgrade $PLUGIN_ID from v$have to the pinned v$pin (--downgrade)"; ask="" ;;
+  older)
+    action="upgrade $PLUGIN_ID from v$have to the pinned v$pin"
+    ask="Upgrade $PLUGIN_ID from v$have to the pinned v$pin?" ;;
+  modified)
+    warn "$PLUGIN_ID v$have differs from the pinned v$pin release (${detail:-version unreadable})."
+    action="reinstall the verified v$pin release of $PLUGIN_ID"
+    ask="Reinstall the verified v$pin release of $PLUGIN_ID?" ;;
+  absent|incomplete)
+    action=""; ask="" ;;
+  *) die "unexpected plugin state '$state' for $PLUGIN_ID" ;;
+esac
 
-if [ "$installed_matches" = "1" ]; then
-  ok "$PLUGIN_ID installed assets match the pinned release"
-  enable_in_community_plugins
-  exit 0
-fi
-
-[ -n "$REPO" ] || die "no repo given for $PLUGIN_ID and its installed assets do not match"
+[ -n "$REPO" ] || die "no repo given for $PLUGIN_ID and it is not installed at the pinned release"
 if [ "$TSB_DRY_RUN" = "1" ]; then
-  info "[dry-run] would stage, verify, and transactionally reconcile $PLUGIN_ID"
+  info "[dry-run] would ${action:-install $PLUGIN_ID}: stage, verify, and swap in the pinned release"
   enable_in_community_plugins
   exit 0
+fi
+# Replacing files of a plugin that is already installed is the user's call.
+# An explicit --downgrade is its own consent.
+if [ -n "$ask" ]; then
+  if ! confirm "$ask Settings and custom files are kept."; then
+    info "Left $PLUGIN_ID v$have as is."
+    exit 0
+  fi
+elif [ "$state" = newer ]; then
+  warn "Downgrading: $action. Settings written by v$have may not load in v$pin."
 fi
 
 base="https://github.com/$REPO/releases/$( [ "$TAG" = latest ] && echo latest/download || echo "download/$TAG" )"
@@ -178,4 +206,4 @@ if [ -n "$BACKUP" ]; then
 fi
 
 enable_in_community_plugins
-ok "$PLUGIN_ID reconciled to pinned release; settings and custom files preserved"
+ok "$PLUGIN_ID is at the pinned release; settings and custom files preserved"

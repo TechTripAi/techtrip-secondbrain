@@ -70,7 +70,7 @@ is the LLM that maintains them behind the scenes.
 | Sync | `bin/setup-sync.sh <path>` | git init + remote guidance (offers to remove a legacy vault `.stignore`) |
 | Optional features | `bin/setup-features.sh <path>` | YouTube (default-yes freebie) / NotebookLM (explicit opt-in); asked inline during setup, re-runnable any time |
 | Verify | `bin/doctor.sh <path>` | health check |
-| Update | `bin/update.sh <path>` | update both plugins + re-pin community plugins + doctor |
+| Update | `bin/update.sh <path>` | update both plugins + check community plugins (never a downgrade) + doctor |
 | DragonScale disarm | `bin/disarm-dragonscale.sh <path>` | turn off claude-obsidian's opt-in DragonScale addressing in the vault (default-no confirm, backed up); doctor and update surface it |
 | Vault reset | `bin/reset-vault.sh <path> [--scorch]` | empty a vault back to nothing after a verified backup — default clears the knowledge but keeps the wiring (MCP keeps working); `--scorch` retires the whole vault and re-scaffolds (needs an MCP re-key). Typed-phrase consent |
 

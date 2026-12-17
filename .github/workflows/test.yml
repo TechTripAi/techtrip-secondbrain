@@ -1,5 +1,11 @@
 # Shell syntax and the hermetic tests under tests/, on every pull request and on main.
-# macOS only: the plugin sets up a Mac and its tests assert macOS behaviour.
+#
+# `test` runs on Linux and is the check the ruleset on main requires: Linux runners are
+# readily available, and the tests are hermetic shell and JSON logic. Scripts guarded by
+# require_macos are driven through stand-ins for `uname` and `brew` (tests/lib/fake-macos.sh).
+# `test-macos` runs the same steps on a Mac, the platform the plugin ships to. It is not
+# required, because macOS runners can be unavailable for long stretches; it should be green
+# on main before a release is listed in the catalog. Keep the two step lists identical.
 name: test
 on:
   push:
@@ -9,6 +15,29 @@ permissions:
   contents: read
 jobs:
   test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: shell syntax
+        run: |
+          rc=0
+          for f in bin/*.sh scripts/*.sh hooks/*.sh tests/*.sh tests/lib/*.sh skills/*/scripts/*.sh; do
+            [ -f "$f" ] || continue
+            bash -n "$f" || { echo "syntax: $f"; rc=1; }
+          done
+          exit $rc
+      - name: tests
+        run: |
+          rc=0
+          for t in tests/*.sh; do
+            if bash "$t"; then echo "pass  $t"; else echo "FAIL  $t"; rc=1; fi
+          done
+          exit $rc
+  test-macos:
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
@@ -19,7 +48,7 @@ jobs:
       - name: shell syntax
         run: |
           rc=0
-          for f in bin/*.sh scripts/*.sh hooks/*.sh tests/*.sh skills/*/scripts/*.sh; do
+          for f in bin/*.sh scripts/*.sh hooks/*.sh tests/*.sh tests/lib/*.sh skills/*/scripts/*.sh; do
             [ -f "$f" ] || continue
             bash -n "$f" || { echo "syntax: $f"; rc=1; }
           done

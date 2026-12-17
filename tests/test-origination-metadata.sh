@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/tsb-origination-test.XXXXXX")"
 trap 'rm -rf "$TEST_ROOT"' EXIT
+source "$ROOT/tests/lib/fake-macos.sh" "$TEST_ROOT"   # setup-vault.sh is macOS-guarded
 
 DRY_VAULT="$TEST_ROOT/setup-dry-vault"
 bash "$ROOT/bin/setup-vault.sh" "$DRY_VAULT" --dry-run --yes >/dev/null

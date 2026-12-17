@@ -81,7 +81,8 @@ claude plugin install techtrip-secondbrain@TechTrip-AI-plugins
   rewrites existing `address:` frontmatter.
 - **`bin/update.sh`** updates an existing install: refresh the catalog → update
   the `techtrip-secondbrain` + `claude-obsidian` plugins → re-run `setup-vault` to
-  re-pin community plugins to the manifest tags → `doctor`. Never touches notes, git
+  add missing community plugins and offer upgrades for ones older than the pin
+  (never a downgrade) → `doctor`. Never touches notes, git
   history, the MCP key, or feature choices.
 - **`scripts/common.sh`** — sourced by everything: logging, `confirm()`,
   `offer_install()`, `run()`, dry-run, `manifest_get`, vault-path state,
@@ -89,9 +90,15 @@ claude plugin install techtrip-secondbrain@TechTrip-AI-plugins
 - **`scripts/install-obsidian-plugin.sh`** — installs a community plugin by
   downloading its GitHub-release assets into `<vault>/.obsidian/plugins/<id>/` (no
   Obsidian plugin CLI exists). Downloads are pinned to the manifest's `tag` and
-  verified against its `sha256` map; a mismatch aborts the install. Refresh pins
-  with `scripts/pin-obsidian-plugins.sh` and review the manifest diff before
-  committing.
+  verified against its `sha256` map; a mismatch aborts the install. **The pin is
+  what a fresh install gets, not a state the vault is held to:** once installed,
+  Obsidian's updater and the user own a plugin's version. `obsidian_plugin_state`
+  (`common.sh`) classifies an install and both the installer and `doctor` act on
+  it: newer than the pin is healthy and left alone (a downgrade needs the
+  explicit `--downgrade` flag; `--yes` never implies it), older is offered an
+  upgrade, same version with different files is offered a verified reinstall.
+  Refresh pins with `scripts/pin-obsidian-plugins.sh` at each release and review
+  the manifest diff before committing.
 - **`skills/`** — `secondbrain` (setup orchestrator) + `secondbrain-doctor` (integrity
  check + MCP repair) + `mode-fit` (post-install three-question check that the
  `/wiki` mode fits real use; adds folders + filing rules or hands over a rebuild
@@ -184,8 +191,13 @@ claude plugin install techtrip-secondbrain@TechTrip-AI-plugins
 
 `tests/*.sh` are hermetic: each builds what it needs under a temporary directory with a
 fake `HOME`, and touches no real vault or user state. CI runs them, with a shell syntax
-check, on macOS for every pull request and on `main` (`.github/workflows/test.yml`); `main`
-accepts changes only through a pull request with that job green.
+check, for every pull request and on `main` (`.github/workflows/test.yml`) in two jobs:
+`test` on Linux, which `main` requires green on a pull request, and `test-macos` on a Mac,
+which is not required (macOS runners can be unavailable for long stretches) but should be
+green on `main` before a release is listed in the catalog. Tests that drive a script
+guarded by `require_macos` source `tests/lib/fake-macos.sh`, which stands in for `uname`
+and `brew` off macOS; the shipped scripts keep their guard. A test must pass on both
+platforms: no BSD-only or GNU-only command forms without a fallback.
 ```
 for t in tests/*.sh; do bash "$t" || echo "FAIL $t"; done   # the test suite
 ```

@@ -4,8 +4,10 @@
 # Brings a machine that already ran the bootstrapper up to current:
 #   1. Refresh the TechTrip-AI-plugins catalog (serves techtrip-secondbrain + claude-obsidian).
 #   2. Update both Claude Code plugins to their latest versions.
-#   3. Re-run the idempotent vault scaffold so community plugins are re-pinned to
-#      this manifest's tags (verified by sha256) and any new plugins get added.
+#   3. Re-run the idempotent vault scaffold so new community plugins get added
+#      (pinned tag, verified by sha256) and ones older than the pin are offered
+#      an upgrade. A plugin the user updated in Obsidian is newer than the pin
+#      and is left alone; nothing here downgrades.
 #   4. Re-run setup-harnesses.sh so cross-harness skill symlinks re-point at the
 #      newly installed plugin versions (they go stale on version-dir changes).
 #   5. Offer to prune permission rules in settings.local.json stranded by the
@@ -75,16 +77,17 @@ step "Update claude-obsidian (by AgriciDaniel — installed from TechTrip's main
 run "Checking claude-obsidian install / migrating to the fork if needed" -- \
   bash "$BIN_DIR/setup-claude-obsidian.sh"
 
-# ── 3. Re-pin community plugins via the idempotent scaffold ───────────────────
-step "Re-pin community plugins"
+# ── 3. Check community plugins via the idempotent scaffold ────────────────────
+step "Check community plugins"
 if [ -d "$VAULT" ]; then
-  info "Re-running setup-vault.sh so community plugins match this manifest's pinned"
-  info "tags (each asset re-verified against its sha256). Existing notes untouched."
+  info "Re-running setup-vault.sh: missing community plugins are installed at this"
+  info "manifest's pinned tags (sha256-verified), older ones are offered an upgrade,"
+  info "and plugins you updated in Obsidian are left alone. Existing notes untouched."
   if confirm "Re-run the vault scaffold against '$VAULT'?"; then
     run "Refreshing vault plugins" -- bash "$BIN_DIR/setup-vault.sh" "$VAULT"
   else info "Skipped vault refresh."; fi
 else
-  warn "Vault not found at $VAULT — skipping plugin re-pin. Pass the right path:"
+  warn "Vault not found at $VAULT — skipping the plugin check. Pass the right path:"
   warn "  bash bin/update.sh /path/to/vault"
 fi
 
