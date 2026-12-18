@@ -55,19 +55,10 @@ your Claude Code version accepts. To remove the plugin:
 
 ### GitHub Copilot CLI, Codex, Grok Build and other tools
 
-Do not install this plugin from the catalog in another tool. Its setup changes Claude
-Code's own plugin and MCP configuration, so it has to run from Claude Code, and it then
-does the wiring for the other tools itself:
-
-- It links the installed skills into `~/.agents/skills`, the shared folder Copilot CLI,
-  Codex, Grok Build and Gemini CLI all read, and into `~/.codex/skills` when Codex is
-  present.
-- It writes an `AGENTS.md` into the vault, the operating contract every one of those
-  tools reads, and ports of the vault hooks for Copilot CLI and Cursor.
-
-A second install from the catalog would put every skill in those tools twice. To update
-them, update in Claude Code as above and run `/secondbrain` again: it re-points the links
-at the new version. The detail is in [Use with any harness](docs/harnesses.md).
+Do not install this plugin from the catalog in another tool. Its setup has to run from
+Claude Code, and it then links the skills into the folders those tools read and writes an
+`AGENTS.md` into the vault. To update them, update in Claude Code and run `/secondbrain`
+again. The detail is in [Use with any harness](docs/harnesses.md).
 
 **This Plugin is a one-command bootstrapper designed to install, scaffold and implement a generic, out-of-the-box LLM Wiki "second brain" on a
 fresh Mac or Linux machine.** It installs Obsidian and a select set of community plugins, pulls the
