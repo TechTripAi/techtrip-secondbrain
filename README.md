@@ -6,7 +6,14 @@
 
 **Version 0.2.25** · updated 2026-12-17 · [CHANGELOG](CHANGELOG.md)
 
-## Install
+**[Install and update](#install-and-update):** [Claude Code](#claude-code), which runs the setup · [GitHub Copilot CLI, Codex, Grok Build and other tools](#github-copilot-cli-codex-grok-build-and-other-tools), after setup
+
+## Install and update
+
+Claude Code installs this plugin and runs its setup. Once the vault exists, GitHub Copilot
+CLI, Codex, Grok Build and other tools can drive it too.
+
+### Claude Code
 
 In a terminal, add TechTrip AI's catalog
 ([TechTrip-AI-plugins](https://github.com/TechTripAi/TechTrip-AI-plugins)) once and install
@@ -33,7 +40,7 @@ scripts from a git clone instead, see
 > `claude plugin marketplace remove techtrip-secondbrain`, then the two commands above,
 > then `/secondbrain` to migrate claude-obsidian to the catalog as well.
 
-## Update
+To update:
 
 ```
 claude plugin marketplace update TechTrip-AI-plugins
@@ -43,7 +50,15 @@ claude plugin update techtrip-secondbrain@TechTrip-AI-plugins
 Restart Claude Code, then run `/secondbrain` again: it updates `claude-obsidian`, refreshes
 the vault wiring and ends with a health check, without touching your notes. If the second
 command reports that the plugin was not found, see [Updating](docs/updating.md) for the form
-your Claude Code version accepts.
+your Claude Code version accepts. To remove the plugin:
+`claude plugin uninstall techtrip-secondbrain@TechTrip-AI-plugins`; your vault is not touched.
+
+### GitHub Copilot CLI, Codex, Grok Build and other tools
+
+Do not install this plugin from the catalog in another tool. Its setup has to run from
+Claude Code, and it then links the skills into the folders those tools read and writes an
+`AGENTS.md` into the vault. To update them, update in Claude Code and run `/secondbrain`
+again. The detail is in [Use with any harness](docs/harnesses.md).
 
 **This Plugin is a one-command bootstrapper designed to install, scaffold and implement a generic, out-of-the-box LLM Wiki "second brain" on a
 fresh Mac or Linux machine.** It installs Obsidian and a select set of community plugins, pulls the
@@ -189,7 +204,7 @@ New here? Run `/brain-dump` and let the plugin teach you.
 
 - [How it works](docs/how-it-works.md): what gets installed, why Obsidian, and the setup scripts behind `/secondbrain`.
 - [Skills](docs/skills.md): every skill with an example prompt.
-- [Use with any harness](docs/harnesses.md): Claude Code installs it; Cursor, Copilot CLI, Codex and others drive it.
+- [Use with any harness](docs/harnesses.md): Claude Code installs it; Copilot CLI, Codex, Grok Build, Cursor and others drive it.
 - [After setup](docs/after-setup.md): manual follow-ups and optional features (YouTube, voice, NotebookLM).
 - [Updating](docs/updating.md): marketplace and git-clone update paths, plus release and upgrade notes.
 - [Sync and second machines](docs/sync.md): the git sync model and adding another Mac.
