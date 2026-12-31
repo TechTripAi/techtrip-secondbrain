@@ -182,7 +182,9 @@ elif [ "$ALLOW_UNVERIFIED" = "1" ] && curl -fsSL "$base/styles.css" -o "$DOWNLOA
   assets+=(styles.css)
 fi
 
-run "Create Obsidian staging parent" -- mkdir -p "$VAULT/.obsidian"
+# plugins/ is the activation target's parent. A vault that has never held a
+# community plugin does not have it, and mv does not create parents.
+run "Create Obsidian plugins directory" -- mkdir -p "$VAULT/.obsidian/plugins"
 LIVE_STAGE="$(mktemp -d "$VAULT/.obsidian/.tsb-plugin-stage.XXXXXX")"
 if [ -d "$PLUGIN_DIR" ]; then
   run "Preserve $PLUGIN_ID settings and custom files in staging" -- cp -pR "$PLUGIN_DIR/." "$LIVE_STAGE/"
