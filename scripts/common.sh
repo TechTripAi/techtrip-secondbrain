@@ -150,6 +150,17 @@ default_vault_path() {
   printf '%s' "$HOME/LLM-Wiki"
 }
 
+# vault_gitignore_missing <vault>: print the manifest's vaultGitignore lines that
+# the vault's .gitignore does not have yet, one per line (nothing when complete).
+# Shared by setup-vault.sh (adds them) and doctor.sh (reports them).
+vault_gitignore_missing() {
+  TSB_GITIGNORE="$1/.gitignore" manifest_get '(()=>{
+    let have=[];
+    try{have=fs.readFileSync(process.env.TSB_GITIGNORE,"utf8").split(/\r?\n/).map(l=>l.trim())}catch(e){}
+    return (m.vaultGitignore||[]).filter(l=>!have.includes(l)).join("\n");
+  })()'
+}
+
 # Locate the installed claude-obsidian plugin's bin/setup-vault.sh (newest version).
 find_claude_obsidian_setup() {
   local hit

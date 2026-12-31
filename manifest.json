@@ -35,6 +35,27 @@
       "note": "Original plugin by AgriciDaniel (https://github.com/AgriciDaniel/claude-obsidian), MIT. Installed from TechTripAi's maintained fork (TechTripAi/claude-obsidian) via the TechTrip-AI-plugins catalog. Upstream does not take the fork's changes, so the fork is maintained independently and has diverged. Attribution and license remain AgriciDaniel/MIT. The CLI can't pin versions, so testedVersion is advisory: precheck, setup-claude-obsidian, and doctor surface a non-failing drift note when the installed version differs."
     }
   ],
+  "vaultGitignoreNote": "Machine-local runtime state that claude-obsidian writes under .vault-meta/: locks, the transport snapshot, caches, the hook log, the per-host mode and the auto-commit opt-out. It differs per machine, so in git it conflicts on every pull of a two-machine vault. bin/setup-vault.sh adds whichever of these lines the vault's .gitignore lacks and never rewrites the rest; doctor reports missing lines and files committed before they existed. State that is meant to be shared (the vault signature, lint-allowlist.json, the DragonScale counter and thresholds) is deliberately not listed. Mirrors the .vault-meta/ block of the fork's own .gitignore.",
+  "vaultGitignore": [
+    ".vault-meta/locks/",
+    ".vault-meta/.wiki-lock.meta",
+    ".vault-meta/.address.lock",
+    ".vault-meta/.tiling.lock",
+    ".vault-meta/.bm25.lock",
+    ".vault-meta/.embed-cache.lock",
+    ".vault-meta/transport.json",
+    ".vault-meta/transport.*.tmp",
+    ".vault-meta/hook.log",
+    ".vault-meta/chunks/",
+    ".vault-meta/bm25/",
+    ".vault-meta/tiling-cache.json",
+    ".vault-meta/tiling-cache.*.tmp",
+    ".vault-meta/embed-cache.json",
+    ".vault-meta/embed-cache.*.tmp",
+    ".vault-meta/mode.json",
+    ".vault-meta/mode.*.tmp",
+    ".vault-meta/auto-commit.disabled"
+  ],
   "obsidianPluginsNote": "Each plugin is PINNED to a release tag, and every downloaded asset is verified against its sha256 before install (supply-chain guard: a hijacked upstream release fails loudly instead of installing silently). Refresh pins + hashes with: bash scripts/pin-obsidian-plugins.sh",
   "obsidianPlugins": [
     { "id": "obsidian-local-rest-api", "repo": "coddingtonbear/obsidian-local-rest-api", "required": true,

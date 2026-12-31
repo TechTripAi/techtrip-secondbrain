@@ -21,6 +21,27 @@ fi
 run "Create vault directory" -- mkdir -p "$VAULT/.obsidian"
 save_vault_path "$VAULT"
 
+# Machine-local runtime state (locks, the transport snapshot, caches, the hook
+# log) stays out of the vault's git history. Runs before setup-sync.sh's first
+# commit. Only lines the .gitignore lacks are added; nothing already there is
+# changed, and a file that is already committed is left for the user to untrack
+# (doctor reports it).
+MISSING_IGNORES="$(vault_gitignore_missing "$VAULT")"
+if [ -z "$MISSING_IGNORES" ]; then
+  ok ".gitignore already keeps machine-local vault state out of git"
+elif [ "$TSB_DRY_RUN" = "1" ]; then
+  info "[dry-run] would add $(printf '%s\n' "$MISSING_IGNORES" | wc -l | tr -d ' ') machine-local path(s) to $VAULT/.gitignore"
+else
+  run "Add machine-local paths to vault .gitignore" -- node -e '
+    const fs=require("fs"),[f,add]=process.argv.slice(1);
+    let cur=""; try{cur=fs.readFileSync(f,"utf8")}catch(e){}
+    const sep=cur&&!cur.endsWith("\n")?"\n":"";
+    const head=cur.includes("# Machine-local vault state")?"":"# Machine-local vault state (techtrip-secondbrain): differs per machine, never commit\n";
+    fs.writeFileSync(f,cur+sep+head+add+"\n");
+  ' "$VAULT/.gitignore" "$MISSING_IGNORES"
+  ok "Machine-local vault state is ignored by git (.gitignore)"
+fi
+
 # Stable signature consumed by claude-obsidian 1.9.5's trusted machine-global
 # hook dispatcher. It is content-free, portable, and never overwritten.
 VAULT_MARKER="$VAULT/.vault-meta/claude-obsidian-vault.json"

@@ -26,12 +26,24 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   failed and the row always read "update check skipped — offline?", online or not. It
   now asks the fork's own repository, taken from the manifest's `homepage`.
 
+- **A scaffolded vault no longer commits machine-local state.** The vault's `.gitignore`
+  got one line (the Local REST API plugin folder), so claude-obsidian's runtime files
+  under `.vault-meta/` (locks, `transport.json`, caches, the hook log, the per-host
+  mode) went into the vault's git history and would conflict on every pull of a
+  two-machine vault. `bin/setup-vault.sh` now adds the lines in `manifest.json`'s new
+  `vaultGitignore` list, only those that are missing, and never rewrites what is there;
+  an existing vault gets them on the next `/secondbrain` or `update.sh` run. `doctor`
+  has a "machine-local state (.gitignore)" row that reports missing lines, and files
+  committed before the lines existed, with the command to untrack them. The scaffold
+  never untracks a file itself.
+
 ### Changed
 - **Tested claude-obsidian version is 1.9.9** (transport detection for installed
   plugins).
 
 ### Added
 - **`tests/test-fork-update-check.sh`**.
+- **`tests/test-vault-gitignore.sh`**.
 - **`tests/test-fresh-vault-plugin-install.sh`**: installs into a vault with no
   `.obsidian/plugins/`, into a vault folder that does not exist, and through the whole
   scaffold, and checks the scaffold's report when a download fails.

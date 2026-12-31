@@ -14,6 +14,24 @@ info "Vault: $VAULT"
 # Vault scaffold
 [ -d "$VAULT/wiki" ] && row "wiki/ tree" "$OKM" || row "wiki/ tree" "$BADM  → bin/setup-vault.sh"
 
+# Machine-local runtime state (locks, transport snapshot, caches) must not be
+# committed: it differs per machine. Two ways it goes wrong: the .gitignore lacks
+# the lines, or a file was committed before they were there.
+if [ -d "$VAULT" ]; then
+  ignore_missing="$(vault_gitignore_missing "$VAULT" | grep -c . || true)"
+  ignore_tracked=0
+  if git -C "$VAULT" rev-parse --git-dir >/dev/null 2>&1; then
+    ignore_tracked="$(git -C "$VAULT" ls-files -ci --exclude-standard -- .vault-meta 2>/dev/null | grep -c . || true)"
+  fi
+  if [ "${ignore_missing:-0}" -gt 0 ]; then
+    row "machine-local state (.gitignore)" "$BADM  $ignore_missing path(s) not ignored → bin/setup-vault.sh"
+  elif [ "${ignore_tracked:-0}" -gt 0 ]; then
+    row "machine-local state (.gitignore)" "$BADM  $ignore_tracked tracked file(s) are machine-local → git -C '$VAULT' rm --cached \$(git -C '$VAULT' ls-files -ci --exclude-standard -- .vault-meta)"
+  else
+    row "machine-local state (.gitignore)" "$OKM"
+  fi
+fi
+
 # Origination projects (report-only; content decisions — graduate vs archive —
 # are the user's, so there is no auto-repair; see the new-idea skill). A project
 # is 'stale' when project.md says status: active but nothing in its folder was
