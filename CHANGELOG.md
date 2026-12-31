@@ -20,7 +20,18 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   step, but it now ends with "Vault scaffold incomplete" and names each plugin that
   was not installed. The exit status is unchanged.
 
+- **`doctor` can check the claude-obsidian fork for updates.** The "claude-obsidian
+  (fork)" row asked the catalog repository (`TechTripAi/TechTrip-AI-plugins`) for the
+  fork's version. The catalog has no `.claude-plugin/plugin.json`, so the lookup always
+  failed and the row always read "update check skipped — offline?", online or not. It
+  now asks the fork's own repository, taken from the manifest's `homepage`.
+
+### Changed
+- **Tested claude-obsidian version is 1.9.9** (transport detection for installed
+  plugins).
+
 ### Added
+- **`tests/test-fork-update-check.sh`**.
 - **`tests/test-fresh-vault-plugin-install.sh`**: installs into a vault with no
   `.obsidian/plugins/`, into a vault folder that does not exist, and through the whole
   scaffold, and checks the scaffold's report when a download fails.

@@ -364,7 +364,9 @@ TSB_INST="${TSB_INST:+$(basename "$TSB_INST")}"
 TSB_REPO="$(node -e 'try{process.stdout.write((require(process.argv[1]).repository||"").replace(/^https:\/\/github\.com\//,""))}catch(e){}' "$REPO_ROOT/.claude-plugin/plugin.json" 2>/dev/null)"
 [ -n "$TSB_REPO" ] && update_row "techtrip-secondbrain" "$TSB_INST" "$TSB_REPO" "see 'Updating' in the README"
 CO_INST="$(claude_obsidian_installed_version 2>/dev/null || true)"
-CO_REPO="$(manifest_get 'm.claudePlugins[0].marketplace')"
+# The fork's own repository, not the catalog it is installed through: the
+# catalog has no .claude-plugin/plugin.json to read a version from.
+CO_REPO="$(manifest_get '(m.claudePlugins[0].homepage||"").replace(/^https:\/\/github\.com\//,"")')"
 [ -n "$CO_REPO" ] && update_row "claude-obsidian (fork)" "$CO_INST" "$CO_REPO" "/secondbrain updates it (never 'claude plugin update' it directly)"
 
 # Optional features (informational — never a failure; enable via setup-features.sh)
