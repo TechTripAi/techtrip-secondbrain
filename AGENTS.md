@@ -100,8 +100,9 @@ Obsidian MCP server, git sync + backup, and the ported source skills.
 - **Two-machine model:** plain git — the second machine is a `git clone` of the
   vault remote, with pull-before / push-after under the single-writer rule. Each
   machine mints its own REST API key. Machine-local state
-  (`.vault-meta/locks/`, `transport.json`) stays out of git via the vault
-  `.gitignore`.
+  (`.vault-meta/locks/`, `transport.json`, caches, the hook log) stays out of git
+  via the vault `.gitignore`: `setup-vault.sh` adds the lines listed in
+  `manifest.json` `vaultGitignore`, and `doctor` reports a vault that lacks them.
 - **`hooks/hooks.json` ships exactly one hook** — the SessionStart doctor
   reminder (`hooks/doctor-reminder.sh`: reads the `last-doctor-run` stamp that
   `bin/doctor.sh` writes, speaks only in sessions starting inside the set-up
