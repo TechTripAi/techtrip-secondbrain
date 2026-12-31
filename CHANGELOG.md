@@ -5,6 +5,26 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.2.26] — 2026-12-31
+
+### Fixed
+- **Community plugins now install on a brand-new vault.** `scripts/install-obsidian-plugin.sh`
+  staged each verified release under `.obsidian/` and then moved it to
+  `.obsidian/plugins/<id>`, but never created `.obsidian/plugins/`. On a vault that had
+  never held a community plugin the move failed with "No such file or directory" for
+  every plugin, so the first `/secondbrain` run left the vault with none (and with no
+  Local REST API for the MCP step). A second run did not help; the folder had to be
+  made by hand. The installer now creates it before the move.
+- **`bin/setup-vault.sh` no longer says "Vault ready" when plugins failed to install.**
+  It still carries on past a failed plugin, so an offline `update.sh` reaches the MCP
+  step, but it now ends with "Vault scaffold incomplete" and names each plugin that
+  was not installed. The exit status is unchanged.
+
+### Added
+- **`tests/test-fresh-vault-plugin-install.sh`**: installs into a vault with no
+  `.obsidian/plugins/`, into a vault folder that does not exist, and through the whole
+  scaffold, and checks the scaffold's report when a download fails.
+
 ## [0.2.25] — 2026-12-17
 
 ### Fixed

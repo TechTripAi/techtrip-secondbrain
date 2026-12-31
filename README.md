@@ -4,7 +4,7 @@
   <img src="img/FellowshipOfTheAgents.png" alt="techtrip-secondbrain: LLM Wiki Build and Enhancement of AgriciDaniel Claude Code and Obsidian" width="100%" />
 </p>
 
-**Version 0.2.25** · updated 2026-12-17 · [CHANGELOG](CHANGELOG.md)
+**Version 0.2.26** · updated 2026-12-31 · [CHANGELOG](CHANGELOG.md)
 
 **[Install and update](#install-and-update):** [Claude Code](#claude-code), which runs the setup · [GitHub Copilot CLI, Codex, Grok Build and other tools](#github-copilot-cli-codex-grok-build-and-other-tools), after setup
 

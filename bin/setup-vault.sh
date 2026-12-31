@@ -71,11 +71,17 @@ fi
 
 # ── 2. Install community plugins from the manifest ───────────────────────────
 step "Community plugins"
+# A plugin that fails (offline, a moved release) must not stop the scaffold:
+# update.sh runs this script and still has the MCP registration to reconcile.
+# The failures are collected and reported at the end instead.
+FAILED_PLUGINS=""
 while IFS=$'\t' read -r id repo tag; do
   [ -n "$id" ] || continue
   if [ -z "$repo" ]; then warn "$id has no repo in manifest; skipping"; continue; fi
-  bash "$SCRIPTS_DIR/install-obsidian-plugin.sh" "$VAULT" "$id" "$repo" "${tag:-latest}" \
-    || warn "Could not install $id (continuing)"
+  if ! bash "$SCRIPTS_DIR/install-obsidian-plugin.sh" "$VAULT" "$id" "$repo" "${tag:-latest}"; then
+    warn "Could not install $id (continuing)"
+    FAILED_PLUGINS="${FAILED_PLUGINS:+$FAILED_PLUGINS, }$id"
+  fi
 done < <(manifest_get 'm.obsidianPlugins.map(p=>[p.id,p.repo||"",p.tag||""].join("\t")).join("\n")')
 
 # ── 3. Seed our own starter canvas (never AgriciDaniel content) ──────────────
@@ -104,7 +110,13 @@ if [ -d "$ORIG_ASSETS" ]; then
   ok "Origination scaffold present (wiki/meta/origination-workflow.md + templates) — used by /new-idea"
 fi
 
-step "Vault scaffold complete"
-ok "Vault ready at: $VAULT"
+if [ -n "$FAILED_PLUGINS" ]; then
+  step "Vault scaffold incomplete"
+  warn "Vault scaffolded at $VAULT, but community plugins were not installed: $FAILED_PLUGINS"
+  warn "See the errors above, then re-run this script; it only installs what is missing."
+else
+  step "Vault scaffold complete"
+  ok "Vault ready at: $VAULT"
+fi
 info "Next: bin/setup-mcp.sh (wire the Obsidian MCP server) then bin/setup-sync.sh."
 info "Then open the vault in Obsidian, enable community plugins if prompted, and run /wiki in Claude Code to scaffold content."
